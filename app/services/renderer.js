@@ -32,6 +32,13 @@ const MESES = [
   'diciembre',
 ];
 
+// Espacio reservado debajo de la tarjeta para el pie del colectivo.
+const ALTO_PIE = 70;
+
+// Escalas tipográficas que se prueban, de mayor a menor, hasta que el
+// contenido cabe completo dentro de la tarjeta central.
+const ESCALAS_TEXTO = [1, 0.94, 0.88, 0.82, 0.76];
+
 export default class RendererService extends Service {
   /**
    * Formatea una fecha YYYY-MM-DD en español, p. ej. "Jueves 1 de octubre"
@@ -80,11 +87,16 @@ export default class RendererService extends Service {
    * Paso 1: Esperar las fuentes con document.fonts.load()
    */
   async cargarFuentes(plantilla) {
-    if (typeof document !== 'undefined' && document.fonts && document.fonts.load) {
+    if (
+      typeof document !== 'undefined' &&
+      document.fonts &&
+      document.fonts.load
+    ) {
       try {
         await Promise.all([
-          document.fonts.load(`bold 64px ${plantilla.tipografias.titulo}`),
-          document.fonts.load(`400 36px ${plantilla.tipografias.cuerpo}`),
+          document.fonts.load(`800 96px ${plantilla.tipografias.titulo}`),
+          document.fonts.load(`700 42px ${plantilla.tipografias.cuerpo}`),
+          document.fonts.load(`500 38px ${plantilla.tipografias.cuerpo}`),
         ]);
       } catch {
         // Continuar con fuentes del sistema si falla la carga
@@ -99,78 +111,26 @@ export default class RendererService extends Service {
     const plantilla = obtenerPlantilla(diseno?.plantillaId);
     await this.cargarFuentes(plantilla);
 
-    const { ancho, alto, margen } = plantilla.dimensiones;
+    const { ancho, alto } = plantilla.dimensiones;
     canvas.width = ancho;
     canvas.height = alto;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return canvas;
 
-    // 3. Dibujar el fondo (degradado) y los elementos decorativos de la plantilla
-    this.#dibujarFondo(ctx, plantilla, ancho, alto);
-    this.#dibujarPatronDecorativo(ctx, plantilla, ancho, alto);
-    this.#dibujarTarjetaCentral(ctx, plantilla, ancho, alto, margen);
-
-    const xContenido = margen + 70;
-    const anchoMaximo = ancho - (margen + 70) * 2;
-    let cursorY = margen + 125;
-
-    // 4. Dibujar la etiqueta del tipo de pieza (Evento, Aviso o Invitación)
-    const textoEtiqueta =
-      ETIQUETAS_TIPO[diseno?.tipo] || 'COMUNICADO CDLM';
-    cursorY = this.#dibujarEtiqueta(
-      ctx,
-      plantilla,
-      textoEtiqueta,
-       ancho / 2,
-      cursorY
-    );
-
-    cursorY += 56;
-
-    // 5. Dibujar el título con ajuste automático de línea y reducción de fuente por pasos
-    const tituloTexto = (diseno?.titulo || 'Título del anuncio').trim();
-    cursorY = this.#dibujarTituloAjustado(
-      ctx,
-      plantilla,
-      tituloTexto,
-      ancho / 2,
-      cursorY,
-      anchoMaximo,
-      260
-    );
-
-    // Línea divisoria decorativa
-    cursorY += 28;
-    this.#dibujarDivisor(ctx, plantilla, ancho / 2, cursorY, 240);
-    cursorY += 58;
-
-    // 6. Dibujar fecha (formateada en español), hora y lugar con sus íconos
-    cursorY = this.#dibujarDatosEvento(
-      ctx,
-      plantilla,
-      diseno,
-      xContenido,
-      cursorY,
-      anchoMaximo
-    );
-
-    // 7. Dibujar la descripción con el mismo ajuste de línea y un límite de renglones
-    if (diseno?.descripcion && diseno.descripcion.trim()) {
-      cursorY += 34;
-      this.#dibujarDescripcion(
+    // Se dibuja con la tipografía más grande posible; si el contenido no
+    // cabe en la tarjeta, se vuelve a dibujar con una escala menor.
+    for (let i = 0; i < ESCALAS_TEXTO.length; i++) {
+      const esUltimoIntento = i === ESCALAS_TEXTO.length - 1;
+      ctx.clearRect(0, 0, ancho, alto);
+      const cabe = this.#dibujarComposicion(
         ctx,
         plantilla,
-        diseno.descripcion.trim(),
-        ancho / 2,
-        cursorY,
-        anchoMaximo,
-        4
+        diseno,
+        ESCALAS_TEXTO[i],
       );
+      if (cabe || esUltimoIntento) break;
     }
-
-    // 8. Dibujar el pie con el nombre del colectivo
-    this.#dibujarPieColectivo(ctx, plantilla, ancho, alto, margen);
 
     return canvas;
   }
@@ -209,12 +169,105 @@ export default class RendererService extends Service {
 
     const ctxMini = canvasMini.getContext('2d');
     if (ctxMini) {
+      ctxMini.imageSmoothingQuality = 'high';
       ctxMini.drawImage(canvasOriginal, 0, 0, anchoMiniatura, altoMiniatura);
     }
     return canvasMini.toDataURL('image/jpeg', 0.8);
   }
 
+  /**
+   * Dibuja todas las capas en el mismo orden y posición que el diseño
+   * original. Devuelve true si todo el texto cupo dentro de la tarjeta.
+   */
+  #dibujarComposicion(ctx, plantilla, diseno, escala) {
+    const { ancho, alto, margen } = plantilla.dimensiones;
+    const s = (valor) => Math.round(valor * escala);
+
+    // 3. Fondo (degradado), elementos decorativos y tarjeta central
+    this.#dibujarFondo(ctx, plantilla, ancho, alto);
+    this.#dibujarPatronDecorativo(ctx, plantilla, ancho, alto);
+    const tarjeta = this.#dibujarTarjetaCentral(
+      ctx,
+      plantilla,
+      ancho,
+      alto,
+      margen,
+    );
+
+    const xContenido = margen + 70;
+    const anchoMaximo = ancho - (margen + 70) * 2;
+    const yLimite = tarjeta.y + tarjeta.h - 18 - 24;
+    let cursorY = margen + 125;
+
+    // 4. Etiqueta del tipo de pieza (Evento, Aviso o Invitación)
+    const textoEtiqueta = ETIQUETAS_TIPO[diseno?.tipo] || 'COMUNICADO CDLM';
+    cursorY = this.#dibujarEtiqueta(
+      ctx,
+      plantilla,
+      textoEtiqueta,
+      ancho / 2,
+      cursorY,
+      escala,
+    );
+
+    cursorY += s(44);
+
+    // 5. Título con ajuste automático de línea y reducción de fuente por pasos
+    const tituloTexto = (diseno?.titulo || 'Título del anuncio').trim();
+    cursorY = this.#dibujarTituloAjustado(
+      ctx,
+      plantilla,
+      tituloTexto,
+      ancho / 2,
+      cursorY,
+      anchoMaximo,
+      300,
+      escala,
+    );
+
+    // Línea divisoria decorativa
+    cursorY += s(30);
+    this.#dibujarDivisor(ctx, plantilla, ancho / 2, cursorY, 280);
+    cursorY += s(50);
+
+    // 6. Fecha (formateada en español), hora y lugar con sus íconos
+    cursorY = this.#dibujarDatosEvento(
+      ctx,
+      plantilla,
+      diseno,
+      xContenido,
+      cursorY,
+      anchoMaximo,
+      escala,
+    );
+
+    let cabe = cursorY <= yLimite;
+
+    // 7. Descripción con el mismo ajuste de línea y un límite de renglones
+    if (diseno?.descripcion && diseno.descripcion.trim()) {
+      cursorY += s(30);
+      const { recortadaPorEspacio } = this.#dibujarDescripcion(
+        ctx,
+        plantilla,
+        diseno.descripcion.trim(),
+        ancho / 2,
+        cursorY,
+        anchoMaximo,
+        4,
+        yLimite,
+        escala,
+      );
+      cabe = cabe && !recortadaPorEspacio;
+    }
+
+    // 8. Pie con el nombre del colectivo
+    this.#dibujarPieColectivo(ctx, plantilla, ancho, alto, margen);
+
+    return cabe;
+  }
+
   #dibujarFondo(ctx, plantilla, ancho, alto) {
+    ctx.save();
     const gradiente = ctx.createLinearGradient(0, 0, ancho, alto);
     gradiente.addColorStop(0, plantilla.colores.fondoInicio);
     gradiente.addColorStop(0.5, plantilla.colores.fondoMedio);
@@ -222,13 +275,43 @@ export default class RendererService extends Service {
 
     ctx.fillStyle = gradiente;
     ctx.fillRect(0, 0, ancho, alto);
+
+    // Iluminación suave desde la esquina superior para dar profundidad
+    const luz = ctx.createRadialGradient(
+      ancho * 0.22,
+      alto * 0.12,
+      0,
+      ancho * 0.22,
+      alto * 0.12,
+      ancho * 0.95,
+    );
+    luz.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+    luz.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = luz;
+    ctx.fillRect(0, 0, ancho, alto);
+
+    // Viñeta ligera en los bordes para que la tarjeta resalte
+    const vineta = ctx.createRadialGradient(
+      ancho / 2,
+      alto / 2,
+      alto * 0.35,
+      ancho / 2,
+      alto / 2,
+      alto * 0.85,
+    );
+    vineta.addColorStop(0, 'rgba(10, 0, 25, 0)');
+    vineta.addColorStop(1, 'rgba(10, 0, 25, 0.32)');
+    ctx.fillStyle = vineta;
+    ctx.fillRect(0, 0, ancho, alto);
+    ctx.restore();
   }
 
   #dibujarPatronDecorativo(ctx, plantilla, ancho, alto) {
     ctx.save();
     ctx.fillStyle = plantilla.colores.patronColor;
     ctx.strokeStyle = plantilla.colores.patronColor;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
 
     if (plantilla.patron === 'flores') {
       const posiciones = [
@@ -277,15 +360,7 @@ export default class RendererService extends Service {
       for (const [cx, cy] of esquinas) {
         for (let i = 0; i < 4; i++) {
           ctx.beginPath();
-          ctx.ellipse(
-            cx,
-            cy,
-            95,
-            34,
-            (i * Math.PI) / 4,
-            0,
-            Math.PI * 2
-          );
+          ctx.ellipse(cx, cy, 95, 34, (i * Math.PI) / 4, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -298,48 +373,68 @@ export default class RendererService extends Service {
     const x = margen;
     const y = margen;
     const w = ancho - margen * 2;
-    const h = alto - margen * 2 - 70;
+    const h = alto - margen * 2 - ALTO_PIE;
     const radio = 40;
 
+    // Sombra más profunda y limpia para separar la tarjeta del fondo
     ctx.fillStyle = plantilla.colores.tarjetaFondo;
-    ctx.shadowColor = 'rgba(20, 5, 45, 0.35)';
-    ctx.shadowBlur = 36;
-    ctx.shadowOffsetY = 14;
-
+    ctx.shadowColor = 'rgba(20, 5, 45, 0.45)';
+    ctx.shadowBlur = 48;
+    ctx.shadowOffsetY = 18;
     this.#rectanguloRedondeado(ctx, x, y, w, h, radio);
     ctx.fill();
 
-    // Borde interior sutil
+    // Segunda capa sin transparencia para un fondo de lectura más nítido
     ctx.shadowColor = 'transparent';
+    ctx.fill();
+
+    // Brillo perimetral fino
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 2;
+    this.#rectanguloRedondeado(ctx, x + 1, y + 1, w - 2, h - 2, radio - 1);
+    ctx.stroke();
+
+    // Borde interior sutil
     ctx.strokeStyle = plantilla.colores.divisor;
     ctx.lineWidth = 3;
     this.#rectanguloRedondeado(ctx, x + 18, y + 18, w - 36, h - 36, radio - 12);
     ctx.stroke();
     ctx.restore();
+
+    return { x, y, w, h };
   }
 
-  #dibujarEtiqueta(ctx, plantilla, texto, centroX, y) {
+  #dibujarEtiqueta(ctx, plantilla, texto, centroX, y, escala) {
     ctx.save();
-    ctx.font = `700 28px ${plantilla.tipografias.etiqueta}`;
+    const tamano = Math.round(36 * escala);
+    ctx.font = `800 ${tamano}px ${plantilla.tipografias.etiqueta}`;
+    ctx.letterSpacing = `${Math.round(4 * escala)}px`;
     const anchoTexto = ctx.measureText(texto).width;
-    const padX = 36;
-    const altoEtiqueta = 58;
+    const padX = Math.round(46 * escala);
+    const altoEtiqueta = Math.round(74 * escala);
     const anchoEtiqueta = anchoTexto + padX * 2;
     const x = centroX - anchoEtiqueta / 2;
+    const radio = altoEtiqueta / 2;
 
+    // Resplandor suave del color de acento
     ctx.fillStyle = plantilla.colores.etiquetaFondo;
-    this.#rectanguloRedondeado(ctx, x, y, anchoEtiqueta, altoEtiqueta, 29);
+    ctx.shadowColor = this.#conAlfa(plantilla.colores.acento, 0.35);
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 4;
+    this.#rectanguloRedondeado(ctx, x, y, anchoEtiqueta, altoEtiqueta, radio);
     ctx.fill();
 
+    ctx.shadowColor = 'transparent';
     ctx.strokeStyle = plantilla.colores.acento;
-    ctx.lineWidth = 2;
-    this.#rectanguloRedondeado(ctx, x, y, anchoEtiqueta, altoEtiqueta, 29);
+    ctx.lineWidth = 3;
+    this.#rectanguloRedondeado(ctx, x, y, anchoEtiqueta, altoEtiqueta, radio);
     ctx.stroke();
 
     ctx.fillStyle = plantilla.colores.etiquetaTexto;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(texto, centroX, y + altoEtiqueta / 2 + 2);
+    ctx.letterSpacing = '0px';
     ctx.restore();
 
     return y + altoEtiqueta;
@@ -352,17 +447,18 @@ export default class RendererService extends Service {
     centroX,
     yInicial,
     anchoMaximo,
-    altoMaximo
+    altoMaximo,
+    escala,
   ) {
     ctx.save();
-    let tamanoFuente = 68;
-    const tamanoMinimo = 38;
+    let tamanoFuente = Math.round(96 * escala);
+    const tamanoMinimo = Math.round(52 * escala);
     let lineas = [];
-    let interlineado = Math.round(tamanoFuente * 1.2);
+    let interlineado = Math.round(tamanoFuente * 1.12);
 
     while (tamanoFuente >= tamanoMinimo) {
-      ctx.font = `700 ${tamanoFuente}px ${plantilla.tipografias.titulo}`;
-      interlineado = Math.round(tamanoFuente * 1.2);
+      ctx.font = `800 ${tamanoFuente}px ${plantilla.tipografias.titulo}`;
+      interlineado = Math.round(tamanoFuente * 1.12);
       lineas = this.ajustarLineas(ctx, titulo, anchoMaximo);
       const altoTotal = lineas.length * interlineado;
       if (altoTotal <= altoMaximo) {
@@ -371,7 +467,22 @@ export default class RendererService extends Service {
       tamanoFuente -= 4;
     }
 
-    ctx.fillStyle = plantilla.colores.textoPrimario;
+    // Degradado vertical dentro de la misma paleta (primario → secundario)
+    const altoBloque = Math.max(interlineado, lineas.length * interlineado);
+    const relleno = ctx.createLinearGradient(
+      0,
+      yInicial,
+      0,
+      yInicial + altoBloque,
+    );
+    relleno.addColorStop(0, plantilla.colores.textoPrimario);
+    relleno.addColorStop(0.6, plantilla.colores.textoPrimario);
+    relleno.addColorStop(1, plantilla.colores.textoSecundario);
+
+    ctx.fillStyle = relleno;
+    ctx.shadowColor = this.#conAlfa(plantilla.colores.acento, 0.25);
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 5;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
 
@@ -386,28 +497,65 @@ export default class RendererService extends Service {
 
   #dibujarDivisor(ctx, plantilla, centroX, y, ancho) {
     ctx.save();
-    ctx.strokeStyle = plantilla.colores.acento;
-    ctx.lineWidth = 4;
+    const inicio = centroX - ancho / 2;
+    const fin = centroX + ancho / 2;
+
+    // Línea que se desvanece hacia los extremos
+    const trazo = ctx.createLinearGradient(inicio, y, fin, y);
+    trazo.addColorStop(0, this.#conAlfa(plantilla.colores.acento, 0));
+    trazo.addColorStop(0.2, plantilla.colores.acento);
+    trazo.addColorStop(0.8, plantilla.colores.acento);
+    trazo.addColorStop(1, this.#conAlfa(plantilla.colores.acento, 0));
+
+    ctx.strokeStyle = trazo;
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(centroX - ancho / 2, y);
-    ctx.lineTo(centroX + ancho / 2, y);
+    ctx.moveTo(inicio, y);
+    ctx.lineTo(fin, y);
     ctx.stroke();
 
+    // Punto central con brillo
     ctx.fillStyle = plantilla.colores.acento;
+    ctx.shadowColor = this.#conAlfa(plantilla.colores.acento, 0.6);
+    ctx.shadowBlur = 14;
     ctx.beginPath();
-    ctx.arc(centroX, y, 7, 0, Math.PI * 2);
+    ctx.arc(centroX, y, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.shadowColor = 'transparent';
+    ctx.fillStyle = plantilla.colores.etiquetaFondo;
+    ctx.beginPath();
+    ctx.arc(centroX, y, 3.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
-  #dibujarDatosEvento(ctx, plantilla, diseno, x, yInicial, anchoMaximo) {
+  #dibujarDatosEvento(
+    ctx,
+    plantilla,
+    diseno,
+    x,
+    yInicial,
+    anchoMaximo,
+    escala,
+  ) {
     ctx.save();
     let y = yInicial;
 
+    const tamanoTexto = Math.round(42 * escala);
+    const interlineado = Math.round(tamanoTexto * 1.22);
+    const tamanoIcono = Math.round(48 * escala);
+    const padVertical = Math.round(30 * escala);
+    const altoMinimo = Math.round(96 * escala);
+    const separacion = Math.round(14 * escala);
+    const xIcono = x + Math.round(34 * escala);
+    const xTexto = x + Math.round(106 * escala);
+    const anchoTexto = anchoMaximo - (xTexto - x) - Math.round(24 * escala);
+    const radio = Math.round(22 * escala);
+
     const fechaFormateada = this.formatearFechaEspanol(diseno?.fecha);
-    const filas = [
-      { icono: '📅', etiqueta: 'Fecha', valor: fechaFormateada },
-    ];
+    const filas = [{ icono: '📅', etiqueta: 'Fecha', valor: fechaFormateada }];
 
     if (diseno?.hora && diseno.hora.trim()) {
       filas.push({
@@ -424,34 +572,53 @@ export default class RendererService extends Service {
     });
 
     for (const fila of filas) {
-      ctx.font = `600 34px ${plantilla.tipografias.cuerpo}`;
-      const lineasValor = this.ajustarLineas(
-        ctx,
-        fila.valor,
-        anchoMaximo - 90
-      ).slice(0, 2);
-      const altoCaja = Math.max(76, lineasValor.length * 42 + 28);
+      ctx.font = `700 ${tamanoTexto}px ${plantilla.tipografias.cuerpo}`;
+      const lineasValor = this.ajustarLineas(ctx, fila.valor, anchoTexto).slice(
+        0,
+        2,
+      );
+      const altoCaja = Math.max(
+        altoMinimo,
+        (lineasValor.length - 1) * interlineado + tamanoTexto + padVertical * 2,
+      );
 
+      // Caja con sombra ligera
+      ctx.save();
       ctx.fillStyle = plantilla.colores.etiquetaFondo;
-      this.#rectanguloRedondeado(ctx, x, y, anchoMaximo, altoCaja, 20);
+      ctx.shadowColor = this.#conAlfa(plantilla.colores.textoPrimario, 0.12);
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 5;
+      this.#rectanguloRedondeado(ctx, x, y, anchoMaximo, altoCaja, radio);
       ctx.fill();
+      ctx.restore();
+
+      // Borde fino y barra de acento a la izquierda
+      ctx.save();
+      ctx.strokeStyle = plantilla.colores.divisor;
+      ctx.lineWidth = 2;
+      this.#rectanguloRedondeado(ctx, x, y, anchoMaximo, altoCaja, radio);
+      ctx.stroke();
+      ctx.clip();
+      ctx.fillStyle = plantilla.colores.acento;
+      ctx.fillRect(x, y, Math.round(9 * escala), altoCaja);
+      ctx.restore();
 
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.font = `40px ${plantilla.tipografias.cuerpo}`;
-      ctx.fillText(fila.icono, x + 24, y + altoCaja / 2);
+      ctx.font = `${tamanoIcono}px ${plantilla.tipografias.cuerpo}`;
+      ctx.fillText(fila.icono, xIcono, y + altoCaja / 2);
 
       ctx.fillStyle = plantilla.colores.textoPrimario;
-      ctx.font = `600 33px ${plantilla.tipografias.cuerpo}`;
+      ctx.font = `700 ${tamanoTexto}px ${plantilla.tipografias.cuerpo}`;
 
       let yTexto =
-        y + (altoCaja - (lineasValor.length - 1) * 40) / 2;
+        y + altoCaja / 2 - ((lineasValor.length - 1) * interlineado) / 2;
       for (const linea of lineasValor) {
-        ctx.fillText(linea, x + 86, yTexto);
-        yTexto += 40;
+        ctx.fillText(linea, xTexto, yTexto);
+        yTexto += interlineado;
       }
 
-      y += altoCaja + 18;
+      y += altoCaja + separacion;
     }
 
     ctx.restore();
@@ -465,42 +632,72 @@ export default class RendererService extends Service {
     centroX,
     yInicial,
     anchoMaximo,
-    maxRenglones
+    maxRenglones,
+    yLimite,
+    escala,
   ) {
     ctx.save();
-    ctx.font = `400 31px ${plantilla.tipografias.cuerpo}`;
+    const tamano = Math.round(38 * escala);
+    const interlineado = Math.round(tamano * 1.3);
+    ctx.font = `500 ${tamano}px ${plantilla.tipografias.cuerpo}`;
     ctx.fillStyle = plantilla.colores.textoSecundario;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
 
+    const renglonesDisponibles = Math.max(
+      1,
+      Math.floor((yLimite - yInicial - tamano) / interlineado) + 1,
+    );
+    const tope = Math.min(maxRenglones, renglonesDisponibles);
+
     let lineas = this.ajustarLineas(ctx, descripcion, anchoMaximo - 20);
-    if (lineas.length > maxRenglones) {
-      lineas = lineas.slice(0, maxRenglones);
-      lineas[maxRenglones - 1] = `${lineas[maxRenglones - 1].replace(/[.,;:\s]+$/, '')}…`;
+    const recortadaPorEspacio =
+      Math.min(lineas.length, maxRenglones) > renglonesDisponibles;
+
+    if (lineas.length > tope) {
+      lineas = lineas.slice(0, tope);
+      lineas[tope - 1] = `${lineas[tope - 1].replace(/[.,;:\s]+$/, '')}…`;
     }
 
     let y = yInicial;
     for (const linea of lineas) {
       ctx.fillText(linea, centroX, y);
-      y += 42;
+      y += interlineado;
     }
     ctx.restore();
-    return y;
+    return { y, recortadaPorEspacio };
   }
 
   #dibujarPieColectivo(ctx, plantilla, ancho, alto, margen) {
     ctx.save();
     const yPie = alto - margen - 16;
     ctx.fillStyle = plantilla.colores.textoClaro;
-    ctx.font = `700 30px ${plantilla.tipografias.etiqueta}`;
+    ctx.font = `800 36px ${plantilla.tipografias.etiqueta}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(10, 0, 25, 0.45)';
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 3;
     ctx.fillText(
       '💜 Colectivo Casa de la Mujer · Difunde CDLM',
       ancho / 2,
-      yPie
+      yPie,
     );
     ctx.restore();
+  }
+
+  /**
+   * Convierte un color hexadecimal #rrggbb a rgba() con la opacidad indicada.
+   * Si el color no es hexadecimal, se devuelve sin cambios.
+   */
+  #conAlfa(color, alfa) {
+    const coincidencia = /^#([0-9a-f]{6})$/i.exec(color || '');
+    if (!coincidencia) return color;
+    const valor = parseInt(coincidencia[1], 16);
+    const r = (valor >> 16) & 255;
+    const g = (valor >> 8) & 255;
+    const b = valor & 255;
+    return `rgba(${r}, ${g}, ${b}, ${alfa})`;
   }
 
   #rectanguloRedondeado(ctx, x, y, w, h, r) {
