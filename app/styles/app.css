@@ -560,13 +560,15 @@ body {
 /* SelectorPlantilla (Paso 3) */
 .selector-plantilla {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 @media (width <= 640px) {
   .selector-plantilla {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
   }
 }
@@ -574,6 +576,10 @@ body {
 .plantilla-opcion {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 0.75rem;
   border-radius: var(--radio-md);
   border: 2px solid var(--borde-suave);
