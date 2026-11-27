@@ -33,6 +33,16 @@ export default class NuevoTipoTemplate extends Component {
 
   <template>
     <div class="paso-vista" data-test-paso-1>
+      <div class="paso-barra-superior">
+        <LinkTo
+          @route="index"
+          class="btn btn-fantasma btn-regresar"
+          data-test-btn-cancelar
+        >
+          ← Inicio
+        </LinkTo>
+      </div>
+
       <PasoIndicador @paso={{1}} />
 
       <div class="paso-tarjeta">
@@ -61,9 +71,6 @@ export default class NuevoTipoTemplate extends Component {
         {{/if}}
 
         <div class="paso-navegacion">
-          <LinkTo @route="index" class="btn btn-fantasma" data-test-btn-cancelar>
-            ← Inicio
-          </LinkTo>
           <button
             type="button"
             class="btn btn-primario"

@@ -85,6 +85,16 @@ export default defineConfig([
     },
   },
   /**
+   * Código de dibujo en canvas: ctx.save() es la API de Canvas 2D,
+   * no una llamada de guardado de WarpDrive.
+   */
+  {
+    files: ['app/services/renderer.js', 'app/disenos/**/*.js'],
+    rules: {
+      'warp-drive/no-legacy-request-patterns': 'off',
+    },
+  },
+  /**
    * ESM node files
    */
   {

@@ -32,13 +32,16 @@ module('Acceptance | flujo del asistente Difunde CDLM', function (hooks) {
     await fillIn('[data-test-input-fecha]', '2026-10-15');
     await fillIn('[data-test-input-hora]', '16:30');
     await fillIn('[data-test-input-lugar]', 'Salón Violeta CDLM');
-    await fillIn('[data-test-input-descripcion]', 'Espacio abierto de diálogo y organización comunitaria.');
+    await fillIn(
+      '[data-test-input-descripcion]',
+      'Espacio abierto de diálogo y organización comunitaria.',
+    );
     assert.dom('[data-test-btn-siguiente]').isEnabled();
     await click('[data-test-btn-siguiente]');
     assert.strictEqual(currentURL(), '/nuevo/plantilla');
 
-    // Paso 3: Elegir una de las 3 plantillas
-    await click('[data-test-plantilla-opcion="barro"]');
+    // Paso 3: Elegir una de las 6 plantillas
+    await click('[data-test-plantilla-opcion="tu-voz"]');
     await click('[data-test-btn-siguiente]');
     assert.strictEqual(currentURL(), '/nuevo/vista-previa');
 

@@ -16,12 +16,23 @@ export default class NuevoVistaPreviaTemplate extends Component {
 
   <template>
     <div class="paso-vista" data-test-paso-4>
+      <div class="paso-barra-superior">
+        <LinkTo
+          @route="nuevo.plantilla"
+          class="btn btn-fantasma btn-regresar"
+          data-test-btn-atras
+        >
+          ← Anterior
+        </LinkTo>
+      </div>
+
       <PasoIndicador @paso={{4}} />
 
       <div class="paso-tarjeta">
         <h1 class="paso-titulo">Vista previa de tu diseño</h1>
         <p class="paso-instruccion">
-          Revisa que toda la información sea correcta antes de compartir o descargar la imagen.
+          Revisa que toda la información sea correcta antes de compartir o
+          descargar la imagen.
         </p>
 
         <div class="vista-previa-marco">

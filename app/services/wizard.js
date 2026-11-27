@@ -1,8 +1,12 @@
 import Service from '@ember/service';
 import { tracked } from '@glimmer/tracking';
+import {
+  IDS_PLANTILLAS,
+  PLANTILLA_PREDETERMINADA,
+} from 'difunde-cdlm/data/plantillas';
 
 const TIPOS_VALIDOS = ['evento', 'aviso', 'invitacion'];
-const PLANTILLAS_VALIDAS = ['flor', 'barro', 'verde'];
+const PLANTILLAS_VALIDAS = IDS_PLANTILLAS;
 const REGEX_FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 const REGEX_HORA = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
@@ -14,7 +18,7 @@ export default class WizardService extends Service {
   @tracked hora = '';
   @tracked lugar = '';
   @tracked descripcion = '';
-  @tracked plantillaId = 'flor';
+  @tracked plantillaId = PLANTILLA_PREDETERMINADA;
 
   get errorTipo() {
     if (!TIPOS_VALIDOS.includes(this.tipo)) {
@@ -122,7 +126,7 @@ export default class WizardService extends Service {
       hora: (this.hora || '').trim(),
       lugar: (this.lugar || '').trim(),
       descripcion: (this.descripcion || '').trim(),
-      plantillaId: this.plantillaId || 'flor',
+      plantillaId: this.plantillaId || PLANTILLA_PREDETERMINADA,
     };
   }
 
@@ -134,7 +138,7 @@ export default class WizardService extends Service {
     this.hora = '';
     this.lugar = '';
     this.descripcion = '';
-    this.plantillaId = 'flor';
+    this.plantillaId = PLANTILLA_PREDETERMINADA;
   }
 
   cargar(diseno) {
@@ -148,6 +152,6 @@ export default class WizardService extends Service {
     this.descripcion = diseno.descripcion || '';
     this.plantillaId = PLANTILLAS_VALIDAS.includes(diseno.plantillaId)
       ? diseno.plantillaId
-      : 'flor';
+      : PLANTILLA_PREDETERMINADA;
   }
 }

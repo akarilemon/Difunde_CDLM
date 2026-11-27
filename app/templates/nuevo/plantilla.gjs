@@ -29,12 +29,23 @@ export default class NuevoPlantillaTemplate extends Component {
 
   <template>
     <div class="paso-vista" data-test-paso-3>
+      <div class="paso-barra-superior">
+        <LinkTo
+          @route="nuevo.datos"
+          class="btn btn-fantasma btn-regresar"
+          data-test-btn-atras
+        >
+          ← Anterior
+        </LinkTo>
+      </div>
+
       <PasoIndicador @paso={{3}} />
 
       <div class="paso-tarjeta">
-        <h1 class="paso-titulo">Elige una de las 3 plantillas</h1>
+        <h1 class="paso-titulo">Elige una de las 6 plantillas</h1>
         <p class="paso-instruccion">
-          Cada diseño se previsualiza con tus datos reales en tonos morados de la identidad del colectivo.
+          Cada diseño se previsualiza con tus datos reales. Toca el que más te
+          guste.
         </p>
 
         <SelectorPlantilla
@@ -45,9 +56,6 @@ export default class NuevoPlantillaTemplate extends Component {
         />
 
         <div class="paso-navegacion">
-          <LinkTo @route="nuevo.datos" class="btn btn-fantasma" data-test-btn-atras>
-            ← Atrás
-          </LinkTo>
           <button
             type="button"
             class="btn btn-primario"

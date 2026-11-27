@@ -16,12 +16,23 @@ export default class CompartirTemplate extends Component {
 
   <template>
     <div class="paso-vista" data-test-vista-compartir>
+      <div class="paso-barra-superior">
+        <LinkTo
+          @route="index"
+          class="btn btn-fantasma btn-regresar"
+          data-test-btn-volver-inicio
+        >
+          ← Volver a tus diseños
+        </LinkTo>
+      </div>
+
       <div class="paso-tarjeta">
         <div class="compartir-encabezado">
           <span class="hero-insignia">Diseño guardado en tu historial</span>
           <h1 class="paso-titulo">{{@model.titulo}}</h1>
           <p class="paso-instruccion">
-            Imagen regenerada lista para volver a compartir o descargar en alta resolución.
+            Imagen regenerada lista para volver a compartir o descargar en alta
+            resolución.
           </p>
         </div>
 
@@ -32,9 +43,6 @@ export default class CompartirTemplate extends Component {
         <BotonCompartir @diseno={{@model}} />
 
         <div class="paso-navegacion secundario">
-          <LinkTo @route="index" class="btn btn-fantasma" data-test-btn-volver-inicio>
-            ← Volver a tus diseños
-          </LinkTo>
           <button
             type="button"
             class="btn btn-fantasma"

@@ -25,20 +25,28 @@ export default class NuevoDatosTemplate extends Component {
 
   <template>
     <div class="paso-vista" data-test-paso-2>
+      <div class="paso-barra-superior">
+        <LinkTo
+          @route="nuevo.tipo"
+          class="btn btn-fantasma btn-regresar"
+          data-test-btn-atras
+        >
+          ← Anterior
+        </LinkTo>
+      </div>
+
       <PasoIndicador @paso={{2}} />
 
       <div class="paso-tarjeta">
         <h1 class="paso-titulo">Captura los datos del aviso</h1>
         <p class="paso-instruccion">
-          Completa los campos obligatorios (<span class="obligatorio">*</span>) para activar el botón Siguiente.
+          Completa los campos obligatorios (<span class="obligatorio">*</span>)
+          para activar el botón Siguiente.
         </p>
 
         <FormularioDatos @borrador={{this.wizard.borrador}} />
 
         <div class="paso-navegacion">
-          <LinkTo @route="nuevo.tipo" class="btn btn-fantasma" data-test-btn-atras>
-            ← Atrás
-          </LinkTo>
           <button
             type="button"
             class="btn btn-primario"

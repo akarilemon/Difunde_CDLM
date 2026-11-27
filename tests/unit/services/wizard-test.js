@@ -24,9 +24,18 @@ module('Unit | Service | wizard', function (hooks) {
     wizard.hora = '17:00';
     wizard.descripcion = 'Trae tus hilos y bastidor.';
 
-    assert.true(wizard.esValidoPaso(2), 'Paso 2 válido con campos obligatorios');
-    assert.true(wizard.esValidoPaso(3), 'Paso 3 válido con plantilla por defecto');
-    assert.true(wizard.esValidoPaso(4), 'Paso 4 válido cuando todo está completo');
+    assert.true(
+      wizard.esValidoPaso(2),
+      'Paso 2 válido con campos obligatorios',
+    );
+    assert.true(
+      wizard.esValidoPaso(3),
+      'Paso 3 válido con plantilla por defecto',
+    );
+    assert.true(
+      wizard.esValidoPaso(4),
+      'Paso 4 válido cuando todo está completo',
+    );
   });
 
   test('cargar y reiniciar funcionan correctamente', function (assert) {
@@ -40,11 +49,11 @@ module('Unit | Service | wizard', function (hooks) {
       hora: '18:30',
       lugar: 'Jardín central',
       descripcion: 'Entrada libre',
-      plantillaId: 'barro',
+      plantillaId: 'tu-voz',
     });
 
     assert.strictEqual(wizard.borrador.titulo, 'Círculo de lectura');
-    assert.strictEqual(wizard.borrador.plantillaId, 'barro');
+    assert.strictEqual(wizard.borrador.plantillaId, 'tu-voz');
 
     wizard.reiniciar();
     assert.strictEqual(wizard.borrador.titulo, '');

@@ -14,7 +14,7 @@ Aplicación web progresiva de una sola página (SPA) construida con **EmberJS (O
    - `share.js`: Integración con `Web Share API` (`navigator.canShare` / `navigator.share`), manejo de `AbortError` como cancelación normal y respaldo de descarga directa (`<a download>`).
    - `storage.js`: Persistencia en `localStorage` bajo la clave `difunde:historial` (máximo 10 diseños), manejo de JSON corrupto y recuperación ante `QuotaExceededError`.
 4. **Datos declarativos (`app/data/plantillas.js`)**:
-   - Plantillas `'flor'`, `'barro'` y `'verde'` definidas declarativamente en gama morada.
+   - Seis plantillas en tres disposiciones (`conferencia`, `megafono`, `celebracion`), dibujadas por los módulos de `app/disenos/`.
 
 ## Comandos principales
 
