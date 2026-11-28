@@ -32,10 +32,16 @@ export default class PasoIndicadorComponent extends Component {
   }
 
   <template>
-    <nav class="paso-indicador" aria-label="Progreso del asistente" data-test-paso-indicador>
+    <nav
+      class="paso-indicador"
+      aria-label="Progreso del asistente"
+      data-test-paso-indicador
+    >
       <div class="paso-indicador-encabezado">
         <span class="paso-contador" data-test-paso-texto>
-          Paso {{this.pasoActual}} de 4
+          Paso
+          {{this.pasoActual}}
+          de 4
         </span>
         <span class="paso-nombre">{{this.nombrePasoActual}}</span>
       </div>

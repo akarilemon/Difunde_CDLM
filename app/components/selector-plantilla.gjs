@@ -36,7 +36,7 @@ export default class SelectorPlantillaComponent extends Component {
   <template>
     <div
       class="selector-plantilla"
-      role="radiogroup"
+      role="group"
       aria-label="Selecciona una plantilla"
       data-test-selector-plantilla
     >
@@ -44,8 +44,7 @@ export default class SelectorPlantillaComponent extends Component {
         <button
           type="button"
           class={{item.claseOpcion}}
-          role="radio"
-          aria-checked={{if item.activa "true" "false"}}
+          aria-pressed={{if item.activa "true" "false"}}
           data-test-plantilla-opcion={{item.id}}
           {{on "click" (fn this.elegir item.id)}}
         >
@@ -59,7 +58,7 @@ export default class SelectorPlantillaComponent extends Component {
                 {{if item.activa "Seleccionada ✓" "Elegir"}}
               </span>
             </div>
-            <p class="plantilla-descripcion">{{item.descripcion}}</p>
+            <span class="plantilla-descripcion">{{item.descripcion}}</span>
           </div>
         </button>
       {{/each}}

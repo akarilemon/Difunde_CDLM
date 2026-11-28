@@ -7,6 +7,19 @@ import BotonCompartir from 'difunde-cdlm/components/boton-compartir';
 
 export default class NuevoVistaPreviaTemplate extends Component {
   @service wizard;
+  @service historial;
+
+  get guardando() {
+    return this.historial.estado === 'guardando';
+  }
+
+  get guardado() {
+    return this.historial.estado === 'guardado';
+  }
+
+  get fallo() {
+    return this.historial.estado === 'error';
+  }
 
   alGuardarEnHistorial = (guardado) => {
     if (guardado && guardado.id) {
@@ -37,6 +50,24 @@ export default class NuevoVistaPreviaTemplate extends Component {
 
         <div class="vista-previa-marco">
           <VistaCanvas @diseno={{this.wizard.borrador}} />
+        </div>
+
+        <div class="estado-historial" role="status" data-test-estado-historial>
+          {{#if this.guardando}}
+            <span>Guardando en tu historial…</span>
+          {{else if this.guardado}}
+            <span data-test-historial-guardado>
+              💜 Guardado en tu historial.
+            </span>
+            <LinkTo @route="index" class="estado-historial-enlace">
+              Ver mis diseños
+            </LinkTo>
+          {{else if this.fallo}}
+            <span class="estado-historial-error">
+              No se pudo guardar en el historial (almacenamiento lleno o
+              bloqueado). Aún puedes compartir o descargar la imagen.
+            </span>
+          {{/if}}
         </div>
 
         <BotonCompartir

@@ -1,14 +1,29 @@
 import Service from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 
-const STORAGE_KEY = 'difunde:historial';
-const MAX_ELEMENTOS = 10;
+export const STORAGE_KEY = 'difunde:historial';
+
+// Cada entrada guarda los datos del diseño (unos cientos de bytes) más una
+// miniatura JPEG de 240 px (~10-20 KB), así que 50 entradas caben de sobra en
+// el límite de ~5 MB de localStorage. El flyer completo se vuelve a dibujar
+// en alta resolución a partir de esos datos al abrirlo.
+export const MAX_HISTORIAL = 50;
+
+function esErrorDeCuota(error) {
+  return Boolean(
+    error &&
+    (error.name === 'QuotaExceededError' ||
+      error.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      error.code === 22 ||
+      error.code === 1014),
+  );
+}
 
 export default class StorageService extends Service {
   @tracked version = 0;
 
   listar() {
-    // Lectura de version para permitir reactividad en plantillas si se desea
+    // Lectura de version para permitir reactividad en plantillas
     void this.version;
     try {
       const crudo = window.localStorage.getItem(STORAGE_KEY);
@@ -34,21 +49,30 @@ export default class StorageService extends Service {
     }
   }
 
+  /**
+   * Guarda (o actualiza, si el id ya existe) un diseño en el historial.
+   * Devuelve el diseño guardado o `null` si el navegador no permitió
+   * escribirlo (almacenamiento lleno o bloqueado, p. ej. modo privado).
+   */
   guardar(diseno) {
     if (!diseno) return null;
 
     const nuevoDiseno = {
       ...diseno,
-      id: diseno.id || this.#generarId(),
+      id: diseno.id || this.generarId(),
       creadoEn: diseno.creadoEn || Date.now(),
     };
 
     let lista = this.listar().filter((item) => item.id !== nuevoDiseno.id);
     lista.unshift(nuevoDiseno);
-    lista = lista.slice(0, MAX_ELEMENTOS);
+    lista = lista.slice(0, MAX_HISTORIAL);
 
-    this.#escribirConReintento(lista);
+    const escrita = this.#escribirConReintento(lista);
     this.version++;
+
+    if (!escrita || !escrita.some((item) => item.id === nuevoDiseno.id)) {
+      return null;
+    }
     return nuevoDiseno;
   }
 
@@ -62,44 +86,50 @@ export default class StorageService extends Service {
     if (!id) return false;
     const lista = this.listar();
     const filtrada = lista.filter((item) => item.id !== id);
-    this.#escribirConReintento(filtrada);
+    const escrita = this.#escribirConReintento(filtrada);
     this.version++;
-    return filtrada.length !== lista.length;
+    return Boolean(escrita) && filtrada.length !== lista.length;
   }
 
-  #escribirConReintento(lista) {
-    const copia = [...lista];
-    while (copia.length > 0) {
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(copia));
-        return true;
-      } catch (error) {
-        const esCuota =
-          error &&
-          (error.name === 'QuotaExceededError' ||
-            error.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
-            error.code === 22 ||
-            error.code === 1014);
-        if (esCuota && copia.length > 1) {
-          // Eliminar el más antiguo y reintentar (Diagrama 5)
-          copia.pop();
-        } else {
-          return false;
-        }
-      }
-    }
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  #generarId() {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+  generarId() {
+    if (
+      typeof crypto !== 'undefined' &&
+      typeof crypto.randomUUID === 'function'
+    ) {
       return crypto.randomUUID();
     }
     return `cdlm-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  /**
+   * Escribe la lista; si el almacenamiento está lleno elimina el diseño más
+   * antiguo y reintenta. Devuelve la lista realmente escrita o `null`.
+   */
+  #escribirConReintento(lista) {
+    const copia = [...lista];
+
+    if (copia.length === 0) {
+      try {
+        window.localStorage.removeItem(STORAGE_KEY);
+        return copia;
+      } catch {
+        return null;
+      }
+    }
+
+    while (copia.length > 0) {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(copia));
+        return copia;
+      } catch (error) {
+        if (esErrorDeCuota(error) && copia.length > 1) {
+          // Eliminar el más antiguo (el último) y reintentar
+          copia.pop();
+        } else {
+          return null;
+        }
+      }
+    }
+    return null;
   }
 }

@@ -8,13 +8,15 @@ const targetPath = join(
   'vite',
   'dist',
   'src',
-  'resolver.js'
+  'resolver.js',
 );
 
 if (existsSync(targetPath)) {
   const original = readFileSync(targetPath, 'utf8');
-  const needle = "ensureSymlinkSync(pkg.root, join(tmp, 'node_modules', pkg.name));";
-  const replacement = "ensureSymlinkSync(pkg.root, join(tmp, 'node_modules', pkg.name), 'junction');";
+  const needle =
+    "ensureSymlinkSync(pkg.root, join(tmp, 'node_modules', pkg.name));";
+  const replacement =
+    "ensureSymlinkSync(pkg.root, join(tmp, 'node_modules', pkg.name), 'junction');";
   if (original.includes(needle)) {
     writeFileSync(targetPath, original.replace(needle, replacement), 'utf8');
   }

@@ -23,7 +23,8 @@ import { LinkTo } from '@ember/routing';
 
     <footer class="app-pie">
       <p>
-        Difunde CDLM · Aplicación libre, privada y sin conexión a servidores externos
+        Difunde CDLM · Aplicación libre, privada y sin conexión a servidores
+        externos
       </p>
     </footer>
   </div>

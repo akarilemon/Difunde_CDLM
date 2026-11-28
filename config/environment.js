@@ -5,7 +5,10 @@ module.exports = function (environment) {
     modulePrefix: 'difunde-cdlm',
     environment,
     rootURL: '/',
-    locationType: 'history',
+    // GitHub Pages sirve archivos estáticos y no tiene "fallback" de SPA:
+    // con 'history', recargar /nuevo/tipo daría un 404. Con 'hash' las rutas
+    // son /#/nuevo/tipo y funcionan al recargar o abrir un enlace directo.
+    locationType: 'hash',
     EmberENV: {
       EXTEND_PROTOTYPES: false,
       FEATURES: {

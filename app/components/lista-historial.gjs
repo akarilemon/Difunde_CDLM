@@ -2,6 +2,7 @@ import Component from '@glimmer/component';
 import { service } from '@ember/service';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
+import { MAX_HISTORIAL } from 'difunde-cdlm/services/storage';
 
 const NOMBRES_TIPO = {
   evento: 'Evento',
@@ -14,6 +15,10 @@ export default class ListaHistorialComponent extends Component {
 
   get tieneDisenos() {
     return Array.isArray(this.args.disenos) && this.args.disenos.length > 0;
+  }
+
+  get maximo() {
+    return MAX_HISTORIAL;
   }
 
   get elementosDecorados() {
@@ -38,12 +43,19 @@ export default class ListaHistorialComponent extends Component {
   };
 
   <template>
-    <section class="historial-seccion" aria-labelledby="titulo-historial" data-test-lista-historial>
+    <section
+      class="historial-seccion"
+      aria-labelledby="titulo-historial"
+      data-test-lista-historial
+    >
       <div class="historial-cabecera">
         <h2 id="titulo-historial" class="seccion-titulo">Tus diseños recientes</h2>
         {{#if this.tieneDisenos}}
           <span class="historial-contador">
-            {{this.elementosDecorados.length}} de 10 guardados
+            {{this.elementosDecorados.length}}
+            de
+            {{this.maximo}}
+            guardados
           </span>
         {{/if}}
       </div>
@@ -72,12 +84,13 @@ export default class ListaHistorialComponent extends Component {
                 </div>
                 <div class="historial-detalles">
                   <span class="historial-etiqueta">{{item.etiquetaTipo}}</span>
-                  <h3 class="historial-titulo">{{item.titulo}}</h3>
-                  <p class="historial-meta">
-                    📅 {{item.fechaLegible}}
+                  <span class="historial-titulo">{{item.titulo}}</span>
+                  <span class="historial-meta">
+                    📅
+                    {{item.fechaLegible}}
                     {{#if item.hora}} · {{item.hora}}{{/if}}
-                  </p>
-                  <p class="historial-lugar">📍 {{item.lugar}}</p>
+                  </span>
+                  <span class="historial-lugar">📍 {{item.lugar}}</span>
                 </div>
               </button>
               {{#if @onEliminar}}
@@ -100,7 +113,9 @@ export default class ListaHistorialComponent extends Component {
           <span class="historial-vacio-icono" aria-hidden="true">🎨</span>
           <p class="historial-vacio-titulo">Aún no tienes diseños guardados</p>
           <p class="historial-vacio-texto">
-            Cuando compartas o descargues un aviso, aparecerá aquí para que puedas volver a compartirlo o editarlo sin conexión.
+            Cada diseño que crees se guarda aquí automáticamente, en este
+            navegador, para que puedas volver a compartirlo, descargarlo o
+            editarlo.
           </p>
         </div>
       {{/if}}

@@ -33,7 +33,8 @@ export default class IndexTemplate extends Component {
           Crea banners y flyers para tu comunidad desde tu celular
         </h1>
         <p class="hero-descripcion">
-          Diseña avisos, invitaciones y carteles de eventos del Colectivo Casa de la Mujer listos para compartir por WhatsApp y redes sociales.
+          Diseña avisos, invitaciones y carteles de eventos del Colectivo Casa
+          de la Mujer listos para compartir por WhatsApp y redes sociales.
         </p>
         <button
           type="button"

@@ -66,7 +66,8 @@ export default class FormularioDatosComponent extends Component {
       <div class="campo-grupo">
         <div class="campo-cabecera">
           <label for="input-titulo" class="campo-etiqueta">
-            Título principal <span class="obligatorio">*</span>
+            Título principal
+            <span class="obligatorio">*</span>
           </label>
           <span class="campo-contador">{{this.longitudTitulo}}/60</span>
         </div>
@@ -92,7 +93,8 @@ export default class FormularioDatosComponent extends Component {
         <div class="campo-grupo">
           <div class="campo-cabecera">
             <label for="input-fecha" class="campo-etiqueta">
-              Fecha <span class="obligatorio">*</span>
+              Fecha
+              <span class="obligatorio">*</span>
             </label>
           </div>
           <input
@@ -115,7 +117,8 @@ export default class FormularioDatosComponent extends Component {
         <div class="campo-grupo">
           <div class="campo-cabecera">
             <label for="input-hora" class="campo-etiqueta">
-              Hora <span class="opcional">(opcional)</span>
+              Hora
+              <span class="opcional">(opcional)</span>
             </label>
           </div>
           <input
@@ -138,7 +141,8 @@ export default class FormularioDatosComponent extends Component {
       <div class="campo-grupo">
         <div class="campo-cabecera">
           <label for="input-lugar" class="campo-etiqueta">
-            Lugar <span class="obligatorio">*</span>
+            Lugar
+            <span class="obligatorio">*</span>
           </label>
           <span class="campo-contador">{{this.longitudLugar}}/80</span>
         </div>
@@ -163,7 +167,8 @@ export default class FormularioDatosComponent extends Component {
       <div class="campo-grupo">
         <div class="campo-cabecera">
           <label for="input-descripcion" class="campo-etiqueta">
-            Descripción breve <span class="opcional">(opcional)</span>
+            Descripción breve
+            <span class="opcional">(opcional)</span>
           </label>
           <span class="campo-contador">{{this.longitudDescripcion}}/200</span>
         </div>
@@ -173,9 +178,10 @@ export default class FormularioDatosComponent extends Component {
           maxlength="200"
           class="campo-textarea {{if this.wizard.errorDescripcion 'con-error'}}"
           placeholder="Agrega detalles adicionales como materiales, registro o recomendaciones..."
+          value={{this.wizard.descripcion}}
           data-test-input-descripcion
           {{on "input" this.actualizarDescripcion}}
-        >{{this.wizard.descripcion}}</textarea>
+        ></textarea>
         {{#if this.wizard.errorDescripcion}}
           <p class="campo-error" role="alert" data-test-error-descripcion>
             {{this.wizard.errorDescripcion}}

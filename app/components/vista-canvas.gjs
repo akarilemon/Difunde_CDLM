@@ -28,6 +28,7 @@ export default class VistaCanvasComponent extends Component {
     <div class="vista-canvas-contenedor" data-test-vista-canvas>
       <canvas
         class="vista-canvas-lienzo"
+        role="img"
         aria-label={{this.textoAlternativo}}
         {{this.renderizarEnCanvas @diseno}}
       ></canvas>
